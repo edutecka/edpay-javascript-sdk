@@ -1,9 +1,64 @@
-import type { EDPayPaymentMethodsResponse } from "../types.js";
+import type {
+  EDPayPaymentMethodsResponse,
+  EDPayWalletChallengeConfirmationResponse,
+  EDPayWalletChallengeOptions,
+  EDPayWalletChallengeResponse,
+} from "../types.js";
 
 export class PublicResource {
   constructor(private readonly client: { request: (method: string, path: string, body?: unknown, headers?: Record<string, string>, authenticated?: boolean) => Promise<any> }) {}
 
   async listPaymentMethods(): Promise<EDPayPaymentMethodsResponse> {
     return this.client.request("GET", "/v1/public/payment-methods", undefined, undefined, false);
+  }
+
+  /**
+   * Starts EDPay Wallet authorization for a payment checkout token. This is a
+   * buyer-scoped public request and never sends the client's partner keys.
+   */
+  async createCheckoutWalletChallenge(
+    checkoutToken: string,
+    options: EDPayWalletChallengeOptions,
+  ): Promise<EDPayWalletChallengeResponse> {
+    const body: Record<string, unknown> = { authorization_mode: options.authorizationMode };
+    if (options.accountNumber !== undefined) body.account_number = options.accountNumber;
+    return this.client.request(
+      "POST",
+      `/v1/payments/checkouts/${encodeURIComponent(checkoutToken)}/edpay-wallet/challenge`,
+      body,
+      { "Idempotency-Key": options.idempotencyKey },
+      false,
+    );
+  }
+
+  /** Starts EDPay Wallet authorization for a hosted invoice checkout link. */
+  async createInvoiceWalletChallenge(
+    invoiceLinkId: string,
+    options: EDPayWalletChallengeOptions,
+  ): Promise<EDPayWalletChallengeResponse> {
+    const body: Record<string, unknown> = { authorization_mode: options.authorizationMode };
+    if (options.accountNumber !== undefined) body.account_number = options.accountNumber;
+    return this.client.request(
+      "POST",
+      `/v1/invoices/checkouts/${encodeURIComponent(invoiceLinkId)}/edpay-wallet/challenge`,
+      body,
+      { "Idempotency-Key": options.idempotencyKey },
+      false,
+    );
+  }
+
+  /** Confirms an 8-digit EDPay Wallet panel code; partner keys are not sent. */
+  async confirmWalletChallengeCode(
+    challengeId: string,
+    confirmationCode: string,
+    idempotencyKey: string,
+  ): Promise<EDPayWalletChallengeConfirmationResponse> {
+    return this.client.request(
+      "POST",
+      "/v1/payments/edpay-wallet/confirm-code",
+      { challenge_id: challengeId, confirmation_code: confirmationCode },
+      { "Idempotency-Key": idempotencyKey },
+      false,
+    );
   }
 }

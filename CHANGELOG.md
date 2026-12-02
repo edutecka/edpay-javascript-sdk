@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.4
+
+- Add buyer-scoped EDPay Wallet challenge and code-confirmation methods for payment and invoice checkouts.
+- Keep partner credentials off public wallet authorization requests and require idempotency keys.
+- Add ZAR to the supported payment-create currency type.
+
 ## 1.6.3
 
 - Type the public payment-method catalog, including hosted `logo_url` values and unavailable provider pricing.

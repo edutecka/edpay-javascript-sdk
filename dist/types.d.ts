@@ -6,7 +6,7 @@ export interface EDPayClientOptions {
 }
 export interface PaymentCreateOptions {
     amount_minor: number;
-    currency: "MZN" | "USD" | "EUR";
+    currency: "MZN" | "USD" | "EUR" | "ZAR";
     customer_id?: string;
     reference?: string;
     description?: string;
@@ -91,6 +91,46 @@ export interface EDPayPaymentMethodsResponse {
     meta: {
         request_id: string;
     };
+}
+export type EDPayWalletAuthorizationMode = "panel_code" | "device_approval";
+export interface EDPayWalletChallengeOptions {
+    authorizationMode: EDPayWalletAuthorizationMode;
+    /** Required for `panel_code`; omit for `device_approval`. */
+    accountNumber?: string;
+    idempotencyKey: string;
+}
+export interface EDPayWalletPaymentChallenge {
+    challenge_id: string;
+    payment_id: string;
+    amount_minor: string;
+    currency: string;
+    merchant_name: string;
+    authorization_mode: EDPayWalletAuthorizationMode;
+    expires_in_seconds: number;
+    checkout_token?: string;
+    checkout_session_id?: string;
+}
+export interface EDPayWalletChallengeResponse {
+    challenge_id?: string;
+    payment_id?: string;
+    amount_minor?: string;
+    currency?: string;
+    merchant_name?: string;
+    authorization_mode?: EDPayWalletAuthorizationMode;
+    expires_in_seconds?: number;
+    checkout_token?: string;
+    checkout_session_id?: string;
+    data?: EDPayWalletPaymentChallenge;
+    [key: string]: unknown;
+}
+export interface EDPayWalletChallengeConfirmationResponse {
+    challenge_id?: string;
+    status?: "succeeded";
+    data?: {
+        challenge_id: string;
+        status: "succeeded";
+    };
+    [key: string]: unknown;
 }
 export interface WebhookEndpointAuth {
     type: "bearer";

@@ -132,6 +132,22 @@ const checkout = await edpay.payments.publicCheckout(paymentId, {
 // Use checkout.data.token in the buyer-facing checkout. Never send partner keys to a browser.
 ```
 
+## EDPay Wallet in hosted checkout
+
+EDPay Wallet is selected in hosted or invoice checkout; it is not a `privateCheckout` method and must not be sent to `payments.create`. First create a parent payment and a hosted checkout token on your server. The buyer then starts a wallet challenge with the opaque token. These public checkout requests include an idempotency key and do not send the SDK client's partner keys. Keep the SDK and both keys on your server; do not bundle this client into browser code.
+
+```typescript
+const walletChallenge = await edpay.public.createCheckoutWalletChallenge(checkout.data.token, {
+  authorizationMode: "device_approval",
+  idempotencyKey: "ORDER-10492-WALLET-CHALLENGE",
+});
+
+// For an issued invoice link, use createInvoiceWalletChallenge(linkId, options).
+// For panel-code authorization, use authorizationMode: "panel_code" and pass accountNumber.
+```
+
+The API derives amount and currency from the checkout; the challenge request has no amount fields. The returned `challenge_id` is an opaque reference, not a payment credential. A separately authenticated EDPay payer session is required to approve a device-approval challenge. Partner SDKs do not create or approve that human session. For `panel_code`, submit the payer's 8-digit confirmation code with `confirmWalletChallengeCode`; do not log the code. These methods use public buyer routes and never include the partner key headers.
+
 `privateCheckout` submits a method from your backend. `publicCheckout` returns a token for EDPay-hosted checkout. `linkCheckout` returns a shareable token for the same payment. `listCheckouts(paymentId)` lists private executions, public/link executions, and sessions with no submitted method; each execution keeps the checkout mode that started it. `retrieve(paymentId)` fetches current status from the API; use verified webhooks for asynchronous updates.
 
 ### Synchronous PIN confirmation
@@ -154,6 +170,9 @@ Each row tells you what the call does and when to use it. Partner calls use the 
 | Payments | `payments.list` | `GET /v1/payments` | Lists account payments for reconciliation or history. |
 | Hosted checkout | `payments.getCheckout` | `GET /v1/payments/checkouts/{token}` | Loads the buyer-facing hosted or link checkout with its opaque token. |
 | Hosted checkout | `payments.submitCheckoutPayment` | `POST /v1/payments/checkouts/{token}/payment` | Submits the buyer-selected method and required method fields with an idempotency key. |
+| Hosted checkout | `public.createCheckoutWalletChallenge` | `POST /v1/payments/checkouts/{token}/edpay-wallet/challenge` | Starts a buyer-scoped EDPay Wallet challenge with an idempotency key; sends no partner authentication. |
+| Invoice checkout | `public.createInvoiceWalletChallenge` | `POST /v1/invoices/checkouts/{link_id}/edpay-wallet/challenge` | Starts an EDPay Wallet challenge for an issued invoice link; sends no partner authentication. |
+| Hosted checkout | `public.confirmWalletChallengeCode` | `POST /v1/payments/edpay-wallet/confirm-code` | Submits the payer's 8-digit panel code with an idempotency key; do not log the code. |
 | Hosted checkout | `payments.retrieveCheckoutPayment` | `GET /v1/payments/checkouts/{token}/payment` | Reads the parent payment status without exposing its ID to the buyer. |
 | Hosted checkout | `payments.framePolicy` | `GET /v1/payments/checkouts/{token}/frame-policy` | Checks whether the hosted checkout can be embedded. |
 | Customers | `customers.create` | `POST /v1/customers` | Creates a customer record for the authenticated account. Save customer details before associating them with payments or invoices. |

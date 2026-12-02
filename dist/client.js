@@ -57,7 +57,7 @@ class EDPayClient {
         const headers = {
             "Content-Type": "application/json",
             Accept: "application/json",
-            "User-Agent": "EDPay-Node-SDK/1.6.3",
+            "User-Agent": "EDPay-Node-SDK/1.6.4",
             ...customHeaders,
         };
         if (authenticated) {
