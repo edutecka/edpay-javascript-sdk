@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.3
+
+- Type the public payment-method catalog, including hosted `logo_url` values and unavailable provider pricing.
+- Raise the supported Node.js patch floors to the latest published LTS releases.
+- No breaking API changes.
+
 ## 1.6.2
 
 - Align SDK documentation with the API's private-checkout wait: the provider's 60-second PIN window starts after Master dispatch; the API deadline is 80 seconds from the request, and the SDK transport default is 90 seconds.

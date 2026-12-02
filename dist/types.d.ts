@@ -58,6 +58,40 @@ export interface CheckoutPaymentOptions {
     phone: string;
     idempotencyKey: string;
 }
+export interface EDPayPaymentMethodPricing {
+    available: boolean;
+    percentage_bps: number | null;
+    fixed_fee_minor: number | null;
+    currency_code: string | null;
+}
+/** Public catalog entry. Unknown optional fields remain forward-compatible. */
+export interface EDPayPaymentMethod {
+    code: string;
+    name: string;
+    enabled: boolean;
+    availability: string;
+    logo_asset: string;
+    /** Present on current catalog responses; optional for older catalog fixtures. */
+    logo_url?: string;
+    /** Provider tariff object; monetary values are null when `available` is false. */
+    pricing?: EDPayPaymentMethodPricing;
+    channel_type?: string | null;
+    supported_currencies?: string[] | null;
+    supported_countries?: string[] | null;
+    supported_wallets?: string[] | null;
+    currency_conversion?: unknown;
+    required_fields?: string[] | null;
+    extra_fields?: unknown;
+    example_payload?: unknown;
+}
+export interface EDPayPaymentMethodsResponse {
+    data: {
+        payment_methods: EDPayPaymentMethod[];
+    };
+    meta: {
+        request_id: string;
+    };
+}
 export interface WebhookEndpointAuth {
     type: "bearer";
     token: string;
