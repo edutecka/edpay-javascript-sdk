@@ -50,13 +50,14 @@ export class PublicResource {
   /** Confirms an 8-digit EDPay Wallet panel code; partner keys are not sent. */
   async confirmWalletChallengeCode(
     challengeId: string,
+    generation: number,
     confirmationCode: string,
     idempotencyKey: string,
   ): Promise<EDPayWalletChallengeConfirmationResponse> {
     return this.client.request(
       "POST",
       "/v1/payments/edpay-wallet/confirm-code",
-      { challenge_id: challengeId, confirmation_code: confirmationCode },
+      { challenge_id: challengeId, generation, confirmation_code: confirmationCode },
       { "Idempotency-Key": idempotencyKey },
       false,
     );

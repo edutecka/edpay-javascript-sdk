@@ -50,7 +50,7 @@ export class EDPay {
       return options.paymentUrl;
     }
     if (options.token) {
-      return `${this.baseUrl}/pay?token=${encodeURIComponent(options.token)}&pk=${encodeURIComponent(this.publicKey)}`;
+      return `${this.baseUrl}/pay/${encodeURIComponent(options.token)}?pk=${encodeURIComponent(this.publicKey)}`;
     }
     throw new Error("EDPay: Either 'token' or 'paymentUrl' must be provided.");
   }
@@ -62,7 +62,8 @@ export class EDPay {
 
     const url = new URL(this.resolveUrl(options), document.baseURI);
     const sdkOrigin = new URL(this.baseUrl, document.baseURI).origin;
-    if (url.origin !== sdkOrigin || url.pathname !== "/pay" || url.protocol !== "https:") {
+    const canonicalPath = `/pay/${encodeURIComponent(options.token)}`;
+    if (url.origin !== sdkOrigin || (url.pathname !== canonicalPath && url.pathname !== "/pay") || url.protocol !== "https:") {
       throw new Error("EDPay: Embedded checkout URL must be a secure /pay URL on the configured EDPay origin.");
     }
 

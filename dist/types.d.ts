@@ -16,6 +16,10 @@ export interface PrivateCheckoutOptions {
     method: string;
     phone?: string;
     channel?: PaymentChannelOptions;
+    /** EDPay account number when method is `edpay_wallet`; omit to use QR. */
+    accountNumber?: string;
+    /** EDPay Wallet payer confirmation mode. Defaults to `device_approval`. */
+    authorizationMode?: EDPayWalletPaymentAuthorizationMode;
     idempotencyKey: string;
 }
 export interface PublicCheckoutOptions {
@@ -93,11 +97,51 @@ export interface EDPayPaymentMethodsResponse {
     };
 }
 export type EDPayWalletAuthorizationMode = "panel_code" | "device_approval";
+export type EDPayWalletPaymentAuthorizationMode = "device_approval" | "email_code";
 export interface EDPayWalletChallengeOptions {
     authorizationMode: EDPayWalletAuthorizationMode;
     /** Required for `panel_code`; omit for `device_approval`. */
     accountNumber?: string;
     idempotencyKey: string;
+}
+/** Inline EDPay Wallet authorization data attached to a payment response. */
+export interface EDPayWalletPaymentChallengeStatus {
+    challenge_id: string;
+    payment_id: string;
+    generation: number;
+    authorization_mode: EDPayWalletPaymentAuthorizationMode;
+    status: string;
+    payment_status?: string;
+    expires_at: string;
+    expires_in_seconds: number;
+    qr?: {
+        type: "edpay-wallet-payment";
+        version: 1;
+        challenge_id: string;
+    } | null;
+}
+export interface EDPayWalletPaymentChallengeResponse {
+    data: {
+        id?: string;
+        edpay_wallet?: EDPayWalletPaymentChallengeStatus;
+        [key: string]: unknown;
+    };
+    [key: string]: unknown;
+}
+/** Response returned when a partner starts or cancels an EDPay Wallet challenge. */
+export interface EDPayWalletPaymentAttemptResponse {
+    data: EDPayWalletPaymentChallengeStatus;
+    [key: string]: unknown;
+}
+/** Terminal result from the partner challenge cancellation endpoint. */
+export interface EDPayWalletChallengeCancellationResponse {
+    data: {
+        challenge_id: string;
+        payment_id: string;
+        generation: number;
+        status: "cancelled";
+    };
+    [key: string]: unknown;
 }
 export interface EDPayWalletPaymentChallenge {
     challenge_id: string;

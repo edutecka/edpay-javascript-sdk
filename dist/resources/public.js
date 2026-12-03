@@ -27,8 +27,8 @@ class PublicResource {
         return this.client.request("POST", `/v1/invoices/checkouts/${encodeURIComponent(invoiceLinkId)}/edpay-wallet/challenge`, body, { "Idempotency-Key": options.idempotencyKey }, false);
     }
     /** Confirms an 8-digit EDPay Wallet panel code; partner keys are not sent. */
-    async confirmWalletChallengeCode(challengeId, confirmationCode, idempotencyKey) {
-        return this.client.request("POST", "/v1/payments/edpay-wallet/confirm-code", { challenge_id: challengeId, confirmation_code: confirmationCode }, { "Idempotency-Key": idempotencyKey }, false);
+    async confirmWalletChallengeCode(challengeId, generation, confirmationCode, idempotencyKey) {
+        return this.client.request("POST", "/v1/payments/edpay-wallet/confirm-code", { challenge_id: challengeId, generation, confirmation_code: confirmationCode }, { "Idempotency-Key": idempotencyKey }, false);
     }
 }
 exports.PublicResource = PublicResource;

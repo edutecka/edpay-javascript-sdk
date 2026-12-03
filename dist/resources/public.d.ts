@@ -13,6 +13,6 @@ export declare class PublicResource {
     /** Starts EDPay Wallet authorization for a hosted invoice checkout link. */
     createInvoiceWalletChallenge(invoiceLinkId: string, options: EDPayWalletChallengeOptions): Promise<EDPayWalletChallengeResponse>;
     /** Confirms an 8-digit EDPay Wallet panel code; partner keys are not sent. */
-    confirmWalletChallengeCode(challengeId: string, confirmationCode: string, idempotencyKey: string): Promise<EDPayWalletChallengeConfirmationResponse>;
+    confirmWalletChallengeCode(challengeId: string, generation: number, confirmationCode: string, idempotencyKey: string): Promise<EDPayWalletChallengeConfirmationResponse>;
 }
 //# sourceMappingURL=public.d.ts.map

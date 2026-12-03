@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { PublicResource } = require("../dist/resources/public.js");
+const { PaymentsResource } = require("../dist/resources/payments.js");
 
 test("wallet checkout challenges use buyer routes without partner authentication", async () => {
   const calls = [];
@@ -20,7 +21,7 @@ test("wallet checkout challenges use buyer routes without partner authentication
     accountNumber: "12345678",
     idempotencyKey: "wallet-invoice-1",
   });
-  await resource.confirmWalletChallengeCode("wpc_123", "12345678", "wallet-confirm-1");
+  await resource.confirmWalletChallengeCode("wpc_123", 2, "12345678", "wallet-confirm-1");
 
   assert.deepEqual(calls, [
     [
@@ -40,9 +41,48 @@ test("wallet checkout challenges use buyer routes without partner authentication
     [
       "POST",
       "/v1/payments/edpay-wallet/confirm-code",
-      { challenge_id: "wpc_123", confirmation_code: "12345678" },
+      { challenge_id: "wpc_123", generation: 2, confirmation_code: "12345678" },
       { "Idempotency-Key": "wallet-confirm-1" },
       false,
     ],
+  ]);
+});
+
+test("payment registration returns inline wallet QR and private checkout starts account flows", async () => {
+  const calls = [];
+  const resource = new PaymentsResource({
+    request: async (...args) => {
+      calls.push(args);
+      return { data: { id: "pay_123", edpay_wallet: { challenge_id: "wpc_123", generation: 1, qr: { type: "edpay-wallet-payment", version: 1, challenge_id: "wpc_123" }, expires_at: "2030-01-01T00:00:00Z", expires_in_seconds: 600 } } };
+    },
+  });
+
+  const payment = await resource.create({
+    amount_minor: 50000,
+    currency: "MZN",
+    reference: "ORDER-10492",
+    idempotencyKey: "ORDER-10492-CREATE",
+  });
+  assert.equal(payment.data.edpay_wallet.qr.type, "edpay-wallet-payment");
+
+  await resource.privateCheckout("pay_123", {
+    method: "edpay_wallet",
+    idempotencyKey: "wallet-challenge-1",
+  });
+  await resource.privateCheckout("pay_123", {
+    method: "edpay_wallet",
+    accountNumber: "12345678",
+    authorizationMode: "email_code",
+    idempotencyKey: "wallet-email-1",
+  });
+  await resource.getEdpayWalletChallenge("pay_123", "wpc_123");
+  await resource.cancelEdpayWalletChallenge("pay_123", "wpc_123", 2, "wallet-cancel-1");
+
+  assert.deepEqual(calls, [
+    ["POST", "/v1/payments", { amount_minor: 50000, currency: "MZN", reference: "ORDER-10492" }, { "Idempotency-Key": "ORDER-10492-CREATE" }],
+    ["POST", "/v1/payments/pay_123/private-checkout", { method: "edpay_wallet" }, { "Idempotency-Key": "wallet-challenge-1" }],
+    ["POST", "/v1/payments/pay_123/private-checkout", { method: "edpay_wallet", account_number: "12345678", authorization_mode: "email_code" }, { "Idempotency-Key": "wallet-email-1" }],
+    ["GET", "/v1/payments/pay_123/edpay-wallet-challenges/wpc_123"],
+    ["DELETE", "/v1/payments/pay_123/edpay-wallet-challenges/wpc_123", { generation: 2 }, { "Idempotency-Key": "wallet-cancel-1" }],
   ]);
 });

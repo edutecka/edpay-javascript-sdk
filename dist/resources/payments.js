@@ -15,8 +15,16 @@ class PaymentsResource {
         return this.client.request("POST", "/v1/payments", payload, headers);
     }
     async privateCheckout(paymentId, options) {
-        const { idempotencyKey, ...payload } = options;
+        const { idempotencyKey, accountNumber, authorizationMode, ...payload } = options;
+        if (accountNumber !== undefined)
+            payload.account_number = accountNumber;
+        if (authorizationMode !== undefined)
+            payload.authorization_mode = authorizationMode;
         return this.client.request("POST", `/v1/payments/${encodeURIComponent(paymentId)}/private-checkout`, payload, { "Idempotency-Key": idempotencyKey });
+    }
+    /** Read the active challenge state after a retry or page reload. */
+    async getEdpayWalletChallenge(paymentId, challengeId) {
+        return this.client.request("GET", `/v1/payments/${encodeURIComponent(paymentId)}/edpay-wallet-challenges/${encodeURIComponent(challengeId)}`);
     }
     async publicCheckout(paymentId, options) {
         const { idempotencyKey, ...payload } = options;
@@ -29,6 +37,10 @@ class PaymentsResource {
     /** Lists executions with their checkout mode and sessions with no submission. */
     async listCheckouts(paymentId) {
         return this.client.request("GET", `/v1/payments/${encodeURIComponent(paymentId)}/checkouts`);
+    }
+    /** Cancel a pending EDPay Wallet challenge without cancelling the payment itself. */
+    async cancelEdpayWalletChallenge(paymentId, challengeId, generation, idempotencyKey) {
+        return this.client.request("DELETE", `/v1/payments/${encodeURIComponent(paymentId)}/edpay-wallet-challenges/${encodeURIComponent(challengeId)}`, { generation }, { "Idempotency-Key": idempotencyKey });
     }
     async getCheckout(token) {
         return this.client.request("GET", `/v1/payments/checkouts/${encodeURIComponent(token)}`, undefined, undefined, false);
