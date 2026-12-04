@@ -17,10 +17,12 @@ test("wallet checkout challenges use buyer routes without partner authentication
     idempotencyKey: "wallet-checkout-1",
   });
   await resource.createInvoiceWalletChallenge("plink_" + "b".repeat(32), {
-    authorizationMode: "panel_code",
+    authorizationMode: "email_code",
     accountNumber: "12345678",
     idempotencyKey: "wallet-invoice-1",
   });
+  await resource.cancelCheckoutWalletChallenge("a".repeat(64), "wpc_pay", 3, "wallet-cancel-pay-1");
+  await resource.cancelInvoiceWalletChallenge("plink_" + "b".repeat(32), "wpc_invoice", 4, "wallet-cancel-invoice-1");
   await resource.confirmWalletChallengeCode("wpc_123", 2, "12345678", "wallet-confirm-1");
 
   assert.deepEqual(calls, [
@@ -34,8 +36,22 @@ test("wallet checkout challenges use buyer routes without partner authentication
     [
       "POST",
       `/v1/invoices/checkouts/plink_${"b".repeat(32)}/edpay-wallet/challenge`,
-      { authorization_mode: "panel_code", account_number: "12345678" },
+      { authorization_mode: "email_code", account_number: "12345678" },
       { "Idempotency-Key": "wallet-invoice-1" },
+      false,
+    ],
+    [
+      "POST",
+      `/v1/payments/checkouts/${"a".repeat(64)}/edpay-wallet/challenge/cancel`,
+      { challenge_id: "wpc_pay", generation: 3 },
+      { "Idempotency-Key": "wallet-cancel-pay-1" },
+      false,
+    ],
+    [
+      "POST",
+      `/v1/invoices/checkouts/plink_${"b".repeat(32)}/edpay-wallet/challenge/cancel`,
+      { challenge_id: "wpc_invoice", generation: 4 },
+      { "Idempotency-Key": "wallet-cancel-invoice-1" },
       false,
     ],
     [

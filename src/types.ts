@@ -105,12 +105,12 @@ export interface EDPayPaymentMethodsResponse {
   meta: { request_id: string };
 }
 
-export type EDPayWalletAuthorizationMode = "panel_code" | "device_approval";
+export type EDPayWalletAuthorizationMode = "panel_code" | "device_approval" | "email_code";
 export type EDPayWalletPaymentAuthorizationMode = "device_approval" | "email_code";
 
 export interface EDPayWalletChallengeOptions {
   authorizationMode: EDPayWalletAuthorizationMode;
-  /** Required for `panel_code`; omit for `device_approval`. */
+  /** Required for `panel_code` and `email_code`; omit for `device_approval`. */
   accountNumber?: string;
   idempotencyKey: string;
 }
@@ -184,6 +184,15 @@ export interface EDPayWalletChallengeConfirmationResponse {
   challenge_id?: string;
   status?: "succeeded";
   data?: { challenge_id: string; status: "succeeded" };
+  [key: string]: unknown;
+}
+
+/** Result of cancelling a buyer-scoped hosted checkout wallet challenge. */
+export interface EDPayWalletPublicChallengeCancellationResponse {
+  challenge_id: string;
+  payment_id: string;
+  generation?: number;
+  status: "cancelled";
   [key: string]: unknown;
 }
 

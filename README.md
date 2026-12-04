@@ -12,7 +12,7 @@ The official JavaScript and TypeScript SDK for server-side Node.js applications.
 Install the package from npm:
 
 ```bash
-npm install @edutecka-mz/edpay-sdk@1.6.6
+npm install @edutecka-mz/edpay-sdk@1.6.7
 ```
 
 The package import name is `@edutecka-mz/edpay-sdk`.
@@ -165,7 +165,7 @@ Offer `Confirmar na conta EDPay` and `Confirmar por email` before the buyer pays
 
 For email confirmation, the API sends a one-time code to a verified account email without returning the address or code. Submit the buyer-entered code over HTTPS to your backend, then call `edpay.public.confirmWalletChallengeCode(challengeId, generation, code, idempotencyKey)` there. Do not persist, log, or expose the code to third parties. Keep partner credentials on the server. Account confirmation must always be completed in EDPay and does not depend on whether the payer configured 2FA.
 
-Use the response's `expires_at` and `expires_in_seconds` for the timer. While it is active, don't repeat the same confirmation request. A deliberate new EDPay option or a retry after failure/expiry uses a fresh idempotency key; the API replaces the prior EDPay challenge on the same payment without creating another payment. Do not retry an external gateway attempt while it is pending or unknown; wait and reconcile its status first to avoid duplicate charges. To cancel an active EDPay challenge when the payer closes the confirmation UI, call `cancelEdpayWalletChallenge(paymentId, challengeId, generation, idempotencyKey)`. Cancellation can race with approval, so read the final payment status before changing the order. The cancellation endpoint returns a terminal challenge state. A pending state, QR scan, or code delivery is not settlement. Use `payments.retrieve` or a verified payment webhook to confirm payment status. For M-Pesa and e-Mola, custom server-side checkout continues to use `privateCheckout` with method-specific fields.
+Use the response's `expires_at` and `expires_in_seconds` for the timer. While it is active, don't repeat the same confirmation request. A deliberate new EDPay option or a retry after failure/expiry uses a fresh idempotency key; the API replaces the prior EDPay challenge on the same payment without creating another payment. Do not retry an external gateway attempt while it is pending or unknown; wait and reconcile its status first to avoid duplicate charges. For hosted payment and invoice checkout, cancel a buyer challenge with `public.cancelCheckoutWalletChallenge` or `public.cancelInvoiceWalletChallenge` when the buyer closes the confirmation UI; these calls do not cancel the underlying payment or invoice. For partner API flows, use `cancelEdpayWalletChallenge(paymentId, challengeId, generation, idempotencyKey)`. Cancellation can race with approval, so read the final payment status before changing the order. A pending state, QR scan, or code delivery is not settlement. Use `payments.retrieve` or a verified payment webhook to confirm payment status. For M-Pesa and e-Mola, custom server-side checkout continues to use `privateCheckout` with method-specific fields.
 
 `privateCheckout` submits a method from your backend. `publicCheckout` returns a token for EDPay-hosted checkout. `linkCheckout` returns a shareable token for the same payment. `listCheckouts(paymentId)` lists private executions, public/link executions, and sessions with no submitted method; each execution keeps the checkout mode that started it. `retrieve(paymentId)` fetches current status from the API; use verified webhooks for asynchronous updates.
 
@@ -192,7 +192,9 @@ Each row tells you what the call does and when to use it. Partner calls use the 
 | Hosted checkout | `payments.getCheckout` | `GET /v1/payments/checkouts/{token}` | Loads the buyer-facing hosted or link checkout with its opaque token. |
 | Hosted checkout | `payments.submitCheckoutPayment` | `POST /v1/payments/checkouts/{token}/payment` | Submits the buyer-selected method and required method fields with an idempotency key. |
 | Hosted checkout | `public.createCheckoutWalletChallenge` | `POST /v1/payments/checkouts/{token}/edpay-wallet/challenge` | Starts a buyer-scoped EDPay Wallet challenge with an idempotency key; sends no partner authentication. |
+| Hosted checkout | `public.cancelCheckoutWalletChallenge` | `POST /v1/payments/checkouts/{token}/edpay-wallet/challenge/cancel` | Cancels the active challenge without cancelling the payment; sends no partner authentication. |
 | Invoice checkout | `public.createInvoiceWalletChallenge` | `POST /v1/invoices/checkouts/{link_id}/edpay-wallet/challenge` | Starts an EDPay Wallet challenge for an issued invoice link; sends no partner authentication. |
+| Invoice checkout | `public.cancelInvoiceWalletChallenge` | `POST /v1/invoices/checkouts/{link_id}/edpay-wallet/challenge/cancel` | Cancels the active challenge without cancelling the invoice; sends no partner authentication. |
 | Buyer confirmation | `public.confirmWalletChallengeCode` | `POST /v1/payments/edpay-wallet/confirm-code` | Submits a one-time email code with the current challenge generation and idempotency key; this public endpoint omits partner authentication. Do not expose or log the code. |
 | Hosted checkout | `payments.retrieveCheckoutPayment` | `GET /v1/payments/checkouts/{token}/payment` | Reads the parent payment status without exposing its ID to the buyer. |
 | Hosted checkout | `payments.framePolicy` | `GET /v1/payments/checkouts/{token}/frame-policy` | Checks whether the hosted checkout can be embedded. |

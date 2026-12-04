@@ -26,6 +26,17 @@ class PublicResource {
             body.account_number = options.accountNumber;
         return this.client.request("POST", `/v1/invoices/checkouts/${encodeURIComponent(invoiceLinkId)}/edpay-wallet/challenge`, body, { "Idempotency-Key": options.idempotencyKey }, false);
     }
+    /** Cancels the active challenge for a hosted payment checkout without cancelling its payment. */
+    async cancelCheckoutWalletChallenge(checkoutToken, challengeId, generation, idempotencyKey) {
+        return this.cancelHostedWalletChallenge(`/v1/payments/checkouts/${encodeURIComponent(checkoutToken)}/edpay-wallet/challenge/cancel`, challengeId, generation, idempotencyKey);
+    }
+    /** Cancels the active challenge for a hosted invoice checkout without cancelling the invoice. */
+    async cancelInvoiceWalletChallenge(invoiceLinkId, challengeId, generation, idempotencyKey) {
+        return this.cancelHostedWalletChallenge(`/v1/invoices/checkouts/${encodeURIComponent(invoiceLinkId)}/edpay-wallet/challenge/cancel`, challengeId, generation, idempotencyKey);
+    }
+    async cancelHostedWalletChallenge(path, challengeId, generation, idempotencyKey) {
+        return this.client.request("POST", path, { challenge_id: challengeId, generation }, { "Idempotency-Key": idempotencyKey }, false);
+    }
     /** Confirms an 8-digit EDPay Wallet panel code; partner keys are not sent. */
     async confirmWalletChallengeCode(challengeId, generation, confirmationCode, idempotencyKey) {
         return this.client.request("POST", "/v1/payments/edpay-wallet/confirm-code", { challenge_id: challengeId, generation, confirmation_code: confirmationCode }, { "Idempotency-Key": idempotencyKey }, false);

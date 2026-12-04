@@ -3,6 +3,7 @@ import type {
   EDPayWalletChallengeConfirmationResponse,
   EDPayWalletChallengeOptions,
   EDPayWalletChallengeResponse,
+  EDPayWalletPublicChallengeCancellationResponse,
 } from "../types.js";
 
 export class PublicResource {
@@ -43,6 +44,51 @@ export class PublicResource {
       `/v1/invoices/checkouts/${encodeURIComponent(invoiceLinkId)}/edpay-wallet/challenge`,
       body,
       { "Idempotency-Key": options.idempotencyKey },
+      false,
+    );
+  }
+
+  /** Cancels the active challenge for a hosted payment checkout without cancelling its payment. */
+  async cancelCheckoutWalletChallenge(
+    checkoutToken: string,
+    challengeId: string,
+    generation: number,
+    idempotencyKey: string,
+  ): Promise<EDPayWalletPublicChallengeCancellationResponse> {
+    return this.cancelHostedWalletChallenge(
+      `/v1/payments/checkouts/${encodeURIComponent(checkoutToken)}/edpay-wallet/challenge/cancel`,
+      challengeId,
+      generation,
+      idempotencyKey,
+    );
+  }
+
+  /** Cancels the active challenge for a hosted invoice checkout without cancelling the invoice. */
+  async cancelInvoiceWalletChallenge(
+    invoiceLinkId: string,
+    challengeId: string,
+    generation: number,
+    idempotencyKey: string,
+  ): Promise<EDPayWalletPublicChallengeCancellationResponse> {
+    return this.cancelHostedWalletChallenge(
+      `/v1/invoices/checkouts/${encodeURIComponent(invoiceLinkId)}/edpay-wallet/challenge/cancel`,
+      challengeId,
+      generation,
+      idempotencyKey,
+    );
+  }
+
+  private async cancelHostedWalletChallenge(
+    path: string,
+    challengeId: string,
+    generation: number,
+    idempotencyKey: string,
+  ): Promise<EDPayWalletPublicChallengeCancellationResponse> {
+    return this.client.request(
+      "POST",
+      path,
+      { challenge_id: challengeId, generation },
+      { "Idempotency-Key": idempotencyKey },
       false,
     );
   }
