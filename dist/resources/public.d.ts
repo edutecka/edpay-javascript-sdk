@@ -17,6 +17,7 @@ export declare class PublicResource {
     /** Cancels the active challenge for a hosted invoice checkout without cancelling the invoice. */
     cancelInvoiceWalletChallenge(invoiceLinkId: string, challengeId: string, generation: number, idempotencyKey: string): Promise<EDPayWalletPublicChallengeCancellationResponse>;
     private cancelHostedWalletChallenge;
+    private validateWalletChallenge;
     /** Confirms an 8-digit EDPay Wallet panel code; partner keys are not sent. */
     confirmWalletChallengeCode(challengeId: string, generation: number, confirmationCode: string, idempotencyKey: string): Promise<EDPayWalletChallengeConfirmationResponse>;
 }

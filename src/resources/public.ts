@@ -21,6 +21,7 @@ export class PublicResource {
     checkoutToken: string,
     options: EDPayWalletChallengeOptions,
   ): Promise<EDPayWalletChallengeResponse> {
+    this.validateWalletChallenge(options);
     const body: Record<string, unknown> = { authorization_mode: options.authorizationMode };
     if (options.accountNumber !== undefined) body.account_number = options.accountNumber;
     return this.client.request(
@@ -37,6 +38,7 @@ export class PublicResource {
     invoiceLinkId: string,
     options: EDPayWalletChallengeOptions,
   ): Promise<EDPayWalletChallengeResponse> {
+    this.validateWalletChallenge(options);
     const body: Record<string, unknown> = { authorization_mode: options.authorizationMode };
     if (options.accountNumber !== undefined) body.account_number = options.accountNumber;
     return this.client.request(
@@ -91,6 +93,15 @@ export class PublicResource {
       { "Idempotency-Key": idempotencyKey },
       false,
     );
+  }
+
+  private validateWalletChallenge(options: EDPayWalletChallengeOptions): void {
+    if (options.authorizationMode === "email_code" && options.accountNumber === undefined) {
+      throw new TypeError("Email-code confirmation requires an EDPay account number.");
+    }
+    if (options.authorizationMode === "totp_code" && options.accountNumber !== undefined) {
+      throw new TypeError("QR confirmation must omit the account number.");
+    }
   }
 
   /** Confirms an 8-digit EDPay Wallet panel code; partner keys are not sent. */

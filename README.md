@@ -12,7 +12,7 @@ The official JavaScript and TypeScript SDK for server-side Node.js applications.
 Install the package from npm:
 
 ```bash
-npm install @edutecka-mz/edpay-sdk@1.6.7
+npm install @edutecka-mz/edpay-sdk@1.6.8
 ```
 
 The package import name is `@edutecka-mz/edpay-sdk`.
@@ -132,9 +132,11 @@ const checkout = await edpay.payments.publicCheckout(paymentId, {
 // Use checkout.data.token in the buyer-facing checkout. Never send partner keys to a browser.
 ```
 
+Custom integrations that assumed account authorization could complete without a buyer code must update that flow. Account-number payments now require an eight-digit email code sent without disclosing the verified email address. QR payments require a scan in an authenticated EDPay session and a six-digit TOTP when configured, otherwise an eight-digit email code. Include the current `generation` in confirmations and cancellations; retries and status checks must use the active challenge generation.
+
 ## EDPay Wallet checkout options
 
-EDPay Wallet is available in hosted checkout and through the partner payment flow. `payments.create` remains the normal payment registration call; when EDPay Wallet is enabled, its response includes the initial `data.edpay_wallet` challenge and QR JSON. Do not make a separate QR request or open a checkout link just to obtain the QR. For account or email confirmation, start the selected operation with `privateCheckout` on that same payment.
+EDPay Wallet is available in hosted checkout and through the partner payment flow. `payments.create` remains the normal payment registration call; when EDPay Wallet is enabled, its response includes the initial `data.edpay_wallet` challenge and QR JSON. Do not make a separate QR request or open a checkout link just to obtain the QR. For account-number confirmation, start one `privateCheckout` request with `authorization_mode: "email_code"`; EDPay sends an eight-digit code to the verified account email without revealing the address. QR confirmation requires the payer to scan in an authenticated EDPay session and enter a six-digit TOTP when configured, otherwise an eight-digit email code.
 
 ```typescript
 const payment = await edpay.payments.create({
@@ -149,7 +151,7 @@ const qrPayload = wallet?.qr; // Complete JSON payload; render with your chosen 
 const accountAttempt = await edpay.payments.privateCheckout(payment.data.id, {
   method: "edpay_wallet",
   accountNumber: "12345678",
-  authorizationMode: "device_approval", // or "email_code"
+  authorizationMode: "email_code",
   idempotencyKey: "ORDER-10492-WALLET-ACCOUNT-1",
 });
 // For QR on an existing payment without an initial wallet payload, omit accountNumber.
@@ -180,7 +182,7 @@ Each row tells you what the call does and when to use it. Partner calls use the 
 | Resource | Function | Endpoint | What it does / when to use it |
 |---|---|---|---|
 | Payments | `payments.create` | `POST /v1/payments` | Registers the parent payment. When EDPay Wallet is active, the response includes `data.edpay_wallet` and its QR JSON. |
-| Payments | `payments.privateCheckout` | `POST /v1/payments/{id}/private-checkout` | Starts a method on the existing payment. For EDPay Wallet, omit `accountNumber` for QR or provide an account number and choose device/email confirmation. |
+| Payments | `payments.privateCheckout` | `POST /v1/payments/{id}/private-checkout` | Starts a method on the existing payment. For EDPay Wallet, omit `accountNumber` for QR or provide an account number and choose email-code confirmation for account-number payments or TOTP/email-code confirmation after QR scan. |
 | Payments | `getEdpayWalletChallenge` | `GET /v1/payments/{id}/edpay-wallet-challenges/{challenge_id}` | Reads challenge/payment status and the current generation for recovery after a reload. |
 | Payments | `payments.cancelEdpayWalletChallenge` | `DELETE /v1/payments/{id}/edpay-wallet-challenges/{challenge_id}` with `{generation}` from the active challenge response | Cancels an active wallet challenge when the payer closes the confirmation UI; it does not cancel the parent payment. |
 | Payments | `payments.publicCheckout` | `POST /v1/payments/{id}/public-checkout` | Creates an opaque token for EDPay-hosted checkout on the existing payment. |

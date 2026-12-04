@@ -14,6 +14,7 @@ class PublicResource {
      * buyer-scoped public request and never sends the client's partner keys.
      */
     async createCheckoutWalletChallenge(checkoutToken, options) {
+        this.validateWalletChallenge(options);
         const body = { authorization_mode: options.authorizationMode };
         if (options.accountNumber !== undefined)
             body.account_number = options.accountNumber;
@@ -21,6 +22,7 @@ class PublicResource {
     }
     /** Starts EDPay Wallet authorization for a hosted invoice checkout link. */
     async createInvoiceWalletChallenge(invoiceLinkId, options) {
+        this.validateWalletChallenge(options);
         const body = { authorization_mode: options.authorizationMode };
         if (options.accountNumber !== undefined)
             body.account_number = options.accountNumber;
@@ -36,6 +38,14 @@ class PublicResource {
     }
     async cancelHostedWalletChallenge(path, challengeId, generation, idempotencyKey) {
         return this.client.request("POST", path, { challenge_id: challengeId, generation }, { "Idempotency-Key": idempotencyKey }, false);
+    }
+    validateWalletChallenge(options) {
+        if (options.authorizationMode === "email_code" && options.accountNumber === undefined) {
+            throw new TypeError("Email-code confirmation requires an EDPay account number.");
+        }
+        if (options.authorizationMode === "totp_code" && options.accountNumber !== undefined) {
+            throw new TypeError("QR confirmation must omit the account number.");
+        }
     }
     /** Confirms an 8-digit EDPay Wallet panel code; partner keys are not sent. */
     async confirmWalletChallengeCode(challengeId, generation, confirmationCode, idempotencyKey) {

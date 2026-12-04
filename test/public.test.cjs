@@ -13,7 +13,7 @@ test("wallet checkout challenges use buyer routes without partner authentication
   });
 
   await resource.createCheckoutWalletChallenge("a".repeat(64), {
-    authorizationMode: "device_approval",
+    authorizationMode: "totp_code",
     idempotencyKey: "wallet-checkout-1",
   });
   await resource.createInvoiceWalletChallenge("plink_" + "b".repeat(32), {
@@ -29,7 +29,7 @@ test("wallet checkout challenges use buyer routes without partner authentication
     [
       "POST",
       `/v1/payments/checkouts/${"a".repeat(64)}/edpay-wallet/challenge`,
-      { authorization_mode: "device_approval" },
+      { authorization_mode: "totp_code" },
       { "Idempotency-Key": "wallet-checkout-1" },
       false,
     ],
@@ -62,6 +62,25 @@ test("wallet checkout challenges use buyer routes without partner authentication
       false,
     ],
   ]);
+});
+
+test("wallet challenge modes require an account only for email-code confirmation", async () => {
+  const resource = new PublicResource({ request: async () => ({ data: {} }) });
+  await assert.rejects(
+    resource.createCheckoutWalletChallenge("a".repeat(64), {
+      authorizationMode: "email_code",
+      idempotencyKey: "wallet-email-no-account",
+    }),
+    /requires an EDPay account number/,
+  );
+  await assert.rejects(
+    resource.createInvoiceWalletChallenge("plink_" + "b".repeat(32), {
+      authorizationMode: "totp_code",
+      accountNumber: "12345678",
+      idempotencyKey: "wallet-qr-with-account",
+    }),
+    /must omit the account number/,
+  );
 });
 
 test("payment registration returns inline wallet QR and private checkout starts account flows", async () => {

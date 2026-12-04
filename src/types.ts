@@ -20,7 +20,7 @@ export interface PrivateCheckoutOptions {
   channel?: PaymentChannelOptions;
   /** EDPay account number when method is `edpay_wallet`; omit to use QR. */
   accountNumber?: string;
-  /** EDPay Wallet payer confirmation mode. Defaults to `device_approval`. */
+  /** EDPay Wallet payer confirmation mode. Defaults to `totp_code`. */
   authorizationMode?: EDPayWalletPaymentAuthorizationMode;
   idempotencyKey: string;
 }
@@ -105,12 +105,12 @@ export interface EDPayPaymentMethodsResponse {
   meta: { request_id: string };
 }
 
-export type EDPayWalletAuthorizationMode = "panel_code" | "device_approval" | "email_code";
-export type EDPayWalletPaymentAuthorizationMode = "device_approval" | "email_code";
+export type EDPayWalletAuthorizationMode = "totp_code" | "email_code";
+export type EDPayWalletPaymentAuthorizationMode = "totp_code" | "email_code";
 
 export interface EDPayWalletChallengeOptions {
   authorizationMode: EDPayWalletAuthorizationMode;
-  /** Required for `panel_code` and `email_code`; omit for `device_approval`. */
+  /** Required with `email_code`; omit with `totp_code` QR confirmation. */
   accountNumber?: string;
   idempotencyKey: string;
 }
@@ -157,11 +157,14 @@ export interface EDPayWalletChallengeCancellationResponse {
 export interface EDPayWalletPaymentChallenge {
   challenge_id: string;
   payment_id: string;
+  generation: number;
   amount_minor: string;
   currency: string;
   merchant_name: string;
   authorization_mode: EDPayWalletAuthorizationMode;
+  expires_at: string;
   expires_in_seconds: number;
+  qr?: { type: "edpay-wallet-payment"; version: 1; challenge_id: string } | null;
   checkout_token?: string;
   checkout_session_id?: string;
 }

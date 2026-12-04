@@ -16,6 +16,9 @@ export class PaymentsResource {
   async privateCheckout(paymentId: string, options: PrivateCheckoutOptions): Promise<any>;
   async privateCheckout(paymentId: string, options: PrivateCheckoutOptions): Promise<any> {
     const { idempotencyKey, accountNumber, authorizationMode, ...payload } = options;
+    if (options.method === "edpay_wallet" && accountNumber !== undefined && authorizationMode !== "email_code") {
+      throw new TypeError("EDPay Wallet account-number confirmation requires email_code.");
+    }
     if (accountNumber !== undefined) (payload as Record<string, unknown>).account_number = accountNumber;
     if (authorizationMode !== undefined) (payload as Record<string, unknown>).authorization_mode = authorizationMode;
     return this.client.request(
