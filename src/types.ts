@@ -20,7 +20,7 @@ export interface PrivateCheckoutOptions {
   channel?: PaymentChannelOptions;
   /** EDPay account number when method is `edpay_wallet`; omit to use QR. */
   accountNumber?: string;
-  /** EDPay Wallet payer confirmation mode. Defaults to `totp_code`. */
+  /** EDPay Wallet payer confirmation mode. Defaults to device approval for account or `totp_code` for QR. */
   authorizationMode?: EDPayWalletPaymentAuthorizationMode;
   idempotencyKey: string;
 }
@@ -105,12 +105,13 @@ export interface EDPayPaymentMethodsResponse {
   meta: { request_id: string };
 }
 
-export type EDPayWalletAuthorizationMode = "totp_code" | "email_code";
-export type EDPayWalletPaymentAuthorizationMode = "totp_code" | "email_code";
+export type EDPayWalletAuthorizationMode = "device_approval" | "totp_code" | "email_code";
+export type EDPayWalletPaymentAuthorizationMode = "device_approval" | "totp_code" | "email_code";
 
 export interface EDPayWalletChallengeOptions {
-  authorizationMode: EDPayWalletAuthorizationMode;
-  /** Required with `email_code`; omit with `totp_code` QR confirmation. */
+  /** Defaults to device approval when an account number is supplied, otherwise QR/TOTP. */
+  authorizationMode?: EDPayWalletAuthorizationMode;
+  /** Required with account approval/email; omit with `totp_code` QR confirmation. */
   accountNumber?: string;
   idempotencyKey: string;
 }
@@ -196,6 +197,16 @@ export interface EDPayWalletPublicChallengeCancellationResponse {
   payment_id: string;
   generation?: number;
   status: "cancelled";
+  [key: string]: unknown;
+}
+
+/** Result of re-sending the active email code for a buyer-scoped hosted challenge. */
+export interface EDPayWalletChallengeResendResponse {
+  challenge_id: string;
+  generation: number;
+  sent: true;
+  expires_in_seconds: number;
+  resend_available_in_seconds: number;
   [key: string]: unknown;
 }
 

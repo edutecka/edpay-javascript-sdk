@@ -21,6 +21,12 @@ test("wallet checkout challenges use buyer routes without partner authentication
     accountNumber: "12345678",
     idempotencyKey: "wallet-invoice-1",
   });
+  await resource.createCheckoutWalletChallenge("c".repeat(64), {
+    accountNumber: "1000000045",
+    idempotencyKey: "wallet-device-approval-1",
+  });
+  await resource.resendCheckoutWalletChallenge("a".repeat(64), "wpc_email", 2);
+  await resource.resendInvoiceWalletChallenge("plink_" + "b".repeat(32), "wpc_invoice_email", 3);
   await resource.cancelCheckoutWalletChallenge("a".repeat(64), "wpc_pay", 3, "wallet-cancel-pay-1");
   await resource.cancelInvoiceWalletChallenge("plink_" + "b".repeat(32), "wpc_invoice", 4, "wallet-cancel-invoice-1");
   await resource.confirmWalletChallengeCode("wpc_123", 2, "12345678", "wallet-confirm-1");
@@ -38,6 +44,27 @@ test("wallet checkout challenges use buyer routes without partner authentication
       `/v1/invoices/checkouts/plink_${"b".repeat(32)}/edpay-wallet/challenge`,
       { authorization_mode: "email_code", account_number: "12345678" },
       { "Idempotency-Key": "wallet-invoice-1" },
+      false,
+    ],
+    [
+      "POST",
+      `/v1/payments/checkouts/${"c".repeat(64)}/edpay-wallet/challenge`,
+      { authorization_mode: "device_approval", account_number: "1000000045" },
+      { "Idempotency-Key": "wallet-device-approval-1" },
+      false,
+    ],
+    [
+      "POST",
+      `/v1/payments/checkouts/${"a".repeat(64)}/edpay-wallet/challenge/resend`,
+      { challenge_id: "wpc_email", generation: 2 },
+      undefined,
+      false,
+    ],
+    [
+      "POST",
+      `/v1/invoices/checkouts/plink_${"b".repeat(32)}/edpay-wallet/challenge/resend`,
+      { challenge_id: "wpc_invoice_email", generation: 3 },
+      undefined,
       false,
     ],
     [
@@ -64,14 +91,14 @@ test("wallet checkout challenges use buyer routes without partner authentication
   ]);
 });
 
-test("wallet challenge modes require an account only for email-code confirmation", async () => {
+test("wallet challenge modes require an account for device/email and omit it for QR", async () => {
   const resource = new PublicResource({ request: async () => ({ data: {} }) });
   await assert.rejects(
     resource.createCheckoutWalletChallenge("a".repeat(64), {
       authorizationMode: "email_code",
       idempotencyKey: "wallet-email-no-account",
     }),
-    /requires an EDPay account number/,
+    /requires an account number/,
   );
   await assert.rejects(
     resource.createInvoiceWalletChallenge("plink_" + "b".repeat(32), {
@@ -80,6 +107,13 @@ test("wallet challenge modes require an account only for email-code confirmation
       idempotencyKey: "wallet-qr-with-account",
     }),
     /must omit the account number/,
+  );
+  await assert.rejects(
+    resource.createCheckoutWalletChallenge("a".repeat(64), {
+      authorizationMode: "device_approval",
+      idempotencyKey: "wallet-device-no-account",
+    }),
+    /requires an account number/,
   );
 });
 
@@ -106,18 +140,29 @@ test("payment registration returns inline wallet QR and private checkout starts 
   });
   await resource.privateCheckout("pay_123", {
     method: "edpay_wallet",
+    accountNumber: "1000000045",
+    idempotencyKey: "wallet-device-default-1",
+  });
+  await resource.privateCheckout("pay_123", {
+    method: "edpay_wallet",
     accountNumber: "12345678",
     authorizationMode: "email_code",
     idempotencyKey: "wallet-email-1",
   });
   await resource.getEdpayWalletChallenge("pay_123", "wpc_123");
+  await resource.createEdpayWalletChallenge("pay_123", {
+    accountNumber: "1000000045",
+    idempotencyKey: "wallet-create-device-1",
+  });
   await resource.cancelEdpayWalletChallenge("pay_123", "wpc_123", 2, "wallet-cancel-1");
 
   assert.deepEqual(calls, [
     ["POST", "/v1/payments", { amount_minor: 50000, currency: "MZN", reference: "ORDER-10492" }, { "Idempotency-Key": "ORDER-10492-CREATE" }],
-    ["POST", "/v1/payments/pay_123/private-checkout", { method: "edpay_wallet" }, { "Idempotency-Key": "wallet-challenge-1" }],
+    ["POST", "/v1/payments/pay_123/private-checkout", { method: "edpay_wallet", authorization_mode: "totp_code" }, { "Idempotency-Key": "wallet-challenge-1" }],
+    ["POST", "/v1/payments/pay_123/private-checkout", { method: "edpay_wallet", account_number: "1000000045", authorization_mode: "device_approval" }, { "Idempotency-Key": "wallet-device-default-1" }],
     ["POST", "/v1/payments/pay_123/private-checkout", { method: "edpay_wallet", account_number: "12345678", authorization_mode: "email_code" }, { "Idempotency-Key": "wallet-email-1" }],
     ["GET", "/v1/payments/pay_123/edpay-wallet-challenges/wpc_123"],
+    ["POST", "/v1/payments/pay_123/edpay-wallet-challenges", { authorization_mode: "device_approval", account_number: "1000000045" }, { "Idempotency-Key": "wallet-create-device-1" }],
     ["DELETE", "/v1/payments/pay_123/edpay-wallet-challenges/wpc_123", { generation: 2 }, { "Idempotency-Key": "wallet-cancel-1" }],
   ]);
 });

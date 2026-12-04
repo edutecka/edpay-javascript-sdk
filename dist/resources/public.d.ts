@@ -1,4 +1,4 @@
-import type { EDPayPaymentMethodsResponse, EDPayWalletChallengeConfirmationResponse, EDPayWalletChallengeOptions, EDPayWalletChallengeResponse, EDPayWalletPublicChallengeCancellationResponse } from "../types.js";
+import type { EDPayPaymentMethodsResponse, EDPayWalletChallengeConfirmationResponse, EDPayWalletChallengeOptions, EDPayWalletChallengeResponse, EDPayWalletPublicChallengeCancellationResponse, EDPayWalletChallengeResendResponse } from "../types.js";
 export declare class PublicResource {
     private readonly client;
     constructor(client: {
@@ -16,6 +16,11 @@ export declare class PublicResource {
     cancelCheckoutWalletChallenge(checkoutToken: string, challengeId: string, generation: number, idempotencyKey: string): Promise<EDPayWalletPublicChallengeCancellationResponse>;
     /** Cancels the active challenge for a hosted invoice checkout without cancelling the invoice. */
     cancelInvoiceWalletChallenge(invoiceLinkId: string, challengeId: string, generation: number, idempotencyKey: string): Promise<EDPayWalletPublicChallengeCancellationResponse>;
+    /** Re-sends the same active email code for a hosted payment checkout. */
+    resendCheckoutWalletChallenge(checkoutToken: string, challengeId: string, generation: number): Promise<EDPayWalletChallengeResendResponse>;
+    /** Re-sends the same active email code for a hosted invoice checkout. */
+    resendInvoiceWalletChallenge(invoiceLinkId: string, challengeId: string, generation: number): Promise<EDPayWalletChallengeResendResponse>;
+    private resendHostedWalletChallenge;
     private cancelHostedWalletChallenge;
     private validateWalletChallenge;
     /** Confirms an 8-digit EDPay Wallet panel code; partner keys are not sent. */

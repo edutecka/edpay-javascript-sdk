@@ -4,6 +4,7 @@ import type {
   EDPayWalletChallengeOptions,
   EDPayWalletChallengeResponse,
   EDPayWalletPublicChallengeCancellationResponse,
+  EDPayWalletChallengeResendResponse,
 } from "../types.js";
 
 export class PublicResource {
@@ -22,7 +23,9 @@ export class PublicResource {
     options: EDPayWalletChallengeOptions,
   ): Promise<EDPayWalletChallengeResponse> {
     this.validateWalletChallenge(options);
-    const body: Record<string, unknown> = { authorization_mode: options.authorizationMode };
+    const body: Record<string, unknown> = {
+      authorization_mode: options.authorizationMode ?? (options.accountNumber === undefined ? "totp_code" : "device_approval"),
+    };
     if (options.accountNumber !== undefined) body.account_number = options.accountNumber;
     return this.client.request(
       "POST",
@@ -39,7 +42,9 @@ export class PublicResource {
     options: EDPayWalletChallengeOptions,
   ): Promise<EDPayWalletChallengeResponse> {
     this.validateWalletChallenge(options);
-    const body: Record<string, unknown> = { authorization_mode: options.authorizationMode };
+    const body: Record<string, unknown> = {
+      authorization_mode: options.authorizationMode ?? (options.accountNumber === undefined ? "totp_code" : "device_approval"),
+    };
     if (options.accountNumber !== undefined) body.account_number = options.accountNumber;
     return this.client.request(
       "POST",
@@ -80,6 +85,40 @@ export class PublicResource {
     );
   }
 
+  /** Re-sends the same active email code for a hosted payment checkout. */
+  async resendCheckoutWalletChallenge(
+    checkoutToken: string,
+    challengeId: string,
+    generation: number,
+  ): Promise<EDPayWalletChallengeResendResponse> {
+    return this.resendHostedWalletChallenge(
+      `/v1/payments/checkouts/${encodeURIComponent(checkoutToken)}/edpay-wallet/challenge/resend`,
+      challengeId,
+      generation,
+    );
+  }
+
+  /** Re-sends the same active email code for a hosted invoice checkout. */
+  async resendInvoiceWalletChallenge(
+    invoiceLinkId: string,
+    challengeId: string,
+    generation: number,
+  ): Promise<EDPayWalletChallengeResendResponse> {
+    return this.resendHostedWalletChallenge(
+      `/v1/invoices/checkouts/${encodeURIComponent(invoiceLinkId)}/edpay-wallet/challenge/resend`,
+      challengeId,
+      generation,
+    );
+  }
+
+  private async resendHostedWalletChallenge(
+    path: string,
+    challengeId: string,
+    generation: number,
+  ): Promise<EDPayWalletChallengeResendResponse> {
+    return this.client.request("POST", path, { challenge_id: challengeId, generation }, undefined, false);
+  }
+
   private async cancelHostedWalletChallenge(
     path: string,
     challengeId: string,
@@ -96,10 +135,11 @@ export class PublicResource {
   }
 
   private validateWalletChallenge(options: EDPayWalletChallengeOptions): void {
-    if (options.authorizationMode === "email_code" && options.accountNumber === undefined) {
-      throw new TypeError("Email-code confirmation requires an EDPay account number.");
+    const mode = options.authorizationMode ?? (options.accountNumber === undefined ? "totp_code" : "device_approval");
+    if ((mode === "email_code" || mode === "device_approval") && options.accountNumber === undefined) {
+      throw new TypeError("EDPay account confirmation requires an account number.");
     }
-    if (options.authorizationMode === "totp_code" && options.accountNumber !== undefined) {
+    if (mode === "totp_code" && options.accountNumber !== undefined) {
       throw new TypeError("QR confirmation must omit the account number.");
     }
   }

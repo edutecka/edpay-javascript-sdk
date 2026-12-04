@@ -16,14 +16,35 @@ class PaymentsResource {
     }
     async privateCheckout(paymentId, options) {
         const { idempotencyKey, accountNumber, authorizationMode, ...payload } = options;
-        if (options.method === "edpay_wallet" && accountNumber !== undefined && authorizationMode !== "email_code") {
-            throw new TypeError("EDPay Wallet account-number confirmation requires email_code.");
+        if (options.method === "edpay_wallet" && accountNumber !== undefined && !["device_approval", "email_code"].includes(authorizationMode ?? "device_approval")) {
+            throw new TypeError("EDPay Wallet account-number confirmation requires device_approval or email_code.");
         }
         if (accountNumber !== undefined)
             payload.account_number = accountNumber;
-        if (authorizationMode !== undefined)
+        if (options.method === "edpay_wallet") {
+            payload.authorization_mode = authorizationMode ?? (accountNumber === undefined ? "totp_code" : "device_approval");
+        }
+        else if (authorizationMode !== undefined) {
             payload.authorization_mode = authorizationMode;
+        }
         return this.client.request("POST", `/v1/payments/${encodeURIComponent(paymentId)}/private-checkout`, payload, { "Idempotency-Key": idempotencyKey });
+    }
+    /**
+     * Starts EDPay Wallet device approval (default for account numbers), email
+     * confirmation, or a QR challenge on an existing payment intent.
+     */
+    async createEdpayWalletChallenge(paymentId, options) {
+        const mode = options.authorizationMode ?? (options.accountNumber === undefined ? "totp_code" : "device_approval");
+        if ((mode === "device_approval" || mode === "email_code") && options.accountNumber === undefined) {
+            throw new TypeError("EDPay account confirmation requires an account number.");
+        }
+        if (mode === "totp_code" && options.accountNumber !== undefined) {
+            throw new TypeError("QR confirmation must omit the account number.");
+        }
+        const body = { authorization_mode: mode };
+        if (options.accountNumber !== undefined)
+            body.account_number = options.accountNumber;
+        return this.client.request("POST", `/v1/payments/${encodeURIComponent(paymentId)}/edpay-wallet-challenges`, body, { "Idempotency-Key": options.idempotencyKey });
     }
     /** Read the active challenge state after a retry or page reload. */
     async getEdpayWalletChallenge(paymentId, challengeId) {

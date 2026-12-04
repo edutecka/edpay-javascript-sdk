@@ -1,4 +1,4 @@
-import type { PaymentCreateOptions, PrivateCheckoutOptions, PublicCheckoutOptions, LinkCheckoutOptions, CheckoutMethodOptions, EDPayWalletChallengeCancellationResponse, EDPayWalletPaymentAttemptResponse, EDPayWalletPaymentChallengeResponse } from "../types.js";
+import type { PaymentCreateOptions, PrivateCheckoutOptions, PublicCheckoutOptions, LinkCheckoutOptions, CheckoutMethodOptions, EDPayWalletChallengeOptions, EDPayWalletChallengeCancellationResponse, EDPayWalletPaymentAttemptResponse, EDPayWalletPaymentChallengeResponse } from "../types.js";
 export declare class PaymentsResource {
     private readonly client;
     constructor(client: {
@@ -9,6 +9,11 @@ export declare class PaymentsResource {
         method: "edpay_wallet";
     }): Promise<EDPayWalletPaymentAttemptResponse>;
     privateCheckout(paymentId: string, options: PrivateCheckoutOptions): Promise<any>;
+    /**
+     * Starts EDPay Wallet device approval (default for account numbers), email
+     * confirmation, or a QR challenge on an existing payment intent.
+     */
+    createEdpayWalletChallenge(paymentId: string, options: EDPayWalletChallengeOptions): Promise<EDPayWalletPaymentAttemptResponse>;
     /** Read the active challenge state after a retry or page reload. */
     getEdpayWalletChallenge(paymentId: string, challengeId: string): Promise<EDPayWalletPaymentAttemptResponse>;
     publicCheckout(paymentId: string, options: PublicCheckoutOptions): Promise<any>;
